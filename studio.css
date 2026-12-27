@@ -1,0 +1,96 @@
+* {box-sizing:border-box}
+:root {--green:#0d624e; --dark:#183e35; --soft:#e0f3e9; --line:#e0e8e4; --text:#536e63; --wall:#edf3ef; --mono:ui-monospace,Menlo,monospace}
+body {margin:0; font:14px/1.5 system-ui,sans-serif; color:var(--dark); background:var(--wall)}
+button, input, select, textarea {font:inherit; min-width:0; color:inherit}
+button {cursor:pointer; background:transparent; border:1px solid transparent; border-radius:7px; padding:8px 12px; white-space:nowrap; font-weight:500}
+button:hover {background:#eef6f2}
+button:disabled {opacity:.35; cursor:default}
+.primary {background:var(--green); color:white; padding:10px 17px}
+.primary:hover {background:#084638}
+:focus-visible {outline:3px solid #249e75; outline-offset:1px}
+header,.logo,.files,.publish,.heading,.caption,.buttons,.check,.bounds {display:flex; align-items:center; gap:8px}
+header {background:white; padding:14px 25px; border-bottom:1px solid var(--line); gap:20px}
+.logo {font:800 26px/1 'Avenir Next',system-ui,sans-serif; letter-spacing:-1.2px; color:var(--green)}
+.logo svg {width:34px}
+.files {margin-left:auto}
+.files button {font-size:14px}
+.publish {padding-left:22px; border-left:1px solid var(--line)}
+#try {border:1px solid #b6c9bf; padding:10px 20px}
+nav {display:none}
+main {display:grid; grid-template-columns:clamp(234px,20vw,295px) minmax(0,1fr) clamp(275px,23vw,330px); height:calc(100dvh - 72px)}
+main>aside {padding:22px; background:#fff; overflow:auto}
+#outline {border-right:1px solid var(--line)}
+#paper {padding:23px clamp(20px,3.4vw,54px) 44px; overflow:auto}
+#editor {border-left:1px solid var(--line)}
+.heading {justify-content:space-between; min-height:30px; margin-bottom:14px}
+h2 {margin:0; font-size:16px; font-weight:650}
+#count,.hint {color:var(--text); font-size:13px}
+.hint {margin:15px 0}
+#palette {display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-bottom:24px; margin-bottom:18px; border-bottom:1px solid var(--line)}
+#palette button {display:flex; align-items:center; gap:10px; padding:12px 10px; border:1px solid #dbe6e0; font-size:14px}
+#palette svg,li svg,#ruleInfo svg {width:19px; height:19px; flex:none; color:var(--green)}
+ol {margin:0 -8px; list-style:none; padding:0}
+li {display:flex; align-items:center; border-radius:8px; min-height:46px; padding:2px 4px; gap:1px}
+li.active {background:var(--soft); color:var(--green)}
+li:not(.active):hover {background:#f3f7f5}
+li button {flex:1; text-align:left; display:flex; align-items:center; padding:7px; gap:10px; border:0}
+li button:hover {background:#dcece4}
+li button span {white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+li i {font:12px var(--mono); font-style:normal; color:var(--text)}
+li .move {flex:none; width:29px; justify-content:center; padding:5px; font-size:17px}
+.caption {max-width:690px; margin:0 auto 15px; gap:12px; color:var(--text); font-size:13px; line-height:1.5}
+.caption strong {font-size:13px; border-radius:5px; padding:4px 10px; color:#185941; background:#d2e8da; white-space:nowrap}
+.sheet .pick {position:relative}
+.sheet .pickArea {position:absolute; inset:0; width:100%; height:100%; padding:0; border-radius:8px}
+.sheet .pickArea:hover {background:#066c4f08; border-color:#75b59e}
+.sheet .selected {background:#f1faf5}
+.sheet .selected .pickArea {border:2px solid #168365}
+.sheet .selected.cover .pickArea {border-radius:14px 14px 0 0}
+#cover {color:var(--green); padding:5px 7px; font-size:13px; background:var(--soft)}
+#properties>label,.bounds label,#properties>div>label {display:block; font-weight:550; font-size:14px; margin-bottom:17px}
+#properties>label.check {display:flex; margin-top:5px; margin-bottom:22px}
+#properties input:not([type=checkbox]), #properties select,#properties textarea {display:block; width:100%; border:1px solid #cadbd3; border-radius:7px; margin-top:7px; padding:10px; background:white; font-weight:400}
+#properties select {height:39px}
+#properties textarea {resize:vertical; min-height:80px}
+#properties input[type=checkbox] {accent-color:var(--green); width:17px; height:17px; margin:0}
+#properties hr {border:0; height:1px; background:var(--line); margin:20px 0}
+.bounds label {flex:1; min-width:0}
+#remove {color:#a54633}
+.buttons {padding-top:6px}
+#dirty {min-height:20px}
+#ruleInfo:not(:empty) {background:#f4f7ef; color:#496451; padding:14px; border-radius:9px; font-size:13px; line-height:1.7; overflow-wrap:anywhere}
+#ruleInfo svg {display:inline-block; vertical-align:middle; margin-right:6px}
+#notice {position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#143d34; color:white; border-radius:10px; padding:11px 18px; max-width:90vw; width:max-content; z-index:2; box-shadow:0 6px 15px #00342222; overflow-wrap:anywhere}
+body.testing main {display:block; height:auto}
+body.testing #outline, body.testing #editor,body.testing nav,body.testing .files {display:none}
+body.testing .publish {margin-left:auto; border:0}
+@media(max-width:1100px) {
+ main>aside {padding:17px}
+ #palette button {gap:7px; padding:11px 8px}
+ #paper {padding:20px 16px}
+}
+@media(max-width:940px) {
+ main {display:block; height:auto}
+ main>* {display:none}
+ body[data-panel="paper"] #paper,body[data-panel="editor"] #editor,body[data-panel="outline"] #outline,body.testing #paper {display:block}
+ main>aside {max-width:660px; margin:16px auto; border-radius:10px; padding:20px}
+ nav {display:flex; justify-content:center; padding:5px; background:white; border-bottom:1px solid var(--line)}
+ nav button {flex:1; max-width:210px}
+ nav .on {background:var(--soft); color:var(--green)}
+ header {padding:12px 15px; gap:9px}
+ .publish {padding-left:10px}
+ #paper {padding:17px 12px 35px}
+}
+@media(max-width:705px) {
+ header {flex-wrap:wrap; padding:10px 12px 4px; gap:5px}
+ .logo {font-size:20px; gap:5px}
+ .logo svg {width:26px}
+ .files {order:2; width:100%; justify-content:center}
+ .files button {padding:7px 12px}
+ .publish {margin-left:auto; border:0; padding:0; gap:5px}
+ .publish button,#try {font-size:13px; padding:8px}
+ .caption {font-size:12px; gap:5px}
+ .caption strong {font-size:12px; padding:3px 6px}
+ #paper {padding:12px 8px 25px}
+ #palette button {padding:13px}
+}

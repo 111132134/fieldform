@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldform · 外勤表单设计</title>
+<link rel="stylesheet" href="studio.css">
+<script defer src="form.js"></script>
+<script defer src="paper.js"></script>
+<script defer src="sample.js"></script>
+<script defer src="studio.js"></script>
+</head>
+<body data-panel="paper">
+<header>
+ <div class="logo">
+  <svg aria-hidden="true" viewBox="0 0 34 36"><rect x="0" y="2" width="30" height="32" rx="7" fill="#0d624e"/><path d="M8 11h14M8 17h9M8 23h6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M17 26q1 -13 17 -13q-1 16 -17 13" fill="#bfdb6e"/><path d="M15 29l13 -11" stroke="#deefaf" stroke-width="2"/></svg>
+  Fieldform
+ </div>
+ <div class="files">
+  <button id="empty">新建</button>
+  <button id="load">导入设计</button><input id="file" type="file" accept=".json,application/json" hidden>
+  <button id="save">保存设计</button>
+ </div>
+ <div class="publish">
+  <button id="try">试填</button>
+  <button id="export" class="primary">导出 HTML</button>
+ </div>
+</header>
+<nav aria-label="工作区">
+ <button data-to="outline">字段清单</button>
+ <button data-to="paper">表单</button>
+ <button data-to="editor">设置</button>
+</nav>
+<main>
+ <aside id="outline">
+  <div class="heading"><h2>添加字段</h2></div>
+  <div id="palette"></div>
+  <div class="heading"><h2>字段顺序</h2><output id="count"></output></div>
+  <ol id="list"></ol>
+  <p class="hint">选中字段后，用箭头调整顺序。带分支图标的题目按条件显示。</p>
+ </aside>
+ <section id="paper">
+   <div class="caption">
+    <strong id="mode">设计</strong>
+    <span id="guide">点表头或题目编辑 · 必填项标有 *</span>
+   </div>
+   <div id="preview"></div>
+ </section>
+ <aside id="editor">
+  <div class="heading"><h2 id="editorTitle"></h2><button id="cover">编辑表头</button></div>
+  <form id="attrs">
+   <div id="properties"></div>
+   <div class="buttons"><button id="apply" type="submit" class="primary">应用设置</button><button id="remove" type="button">移除字段</button></div>
+   <p id="dirty" class="hint"> </p>
+  </form>
+  <div id="ruleInfo"></div>
+ </aside>
+</main>
+<div id="notice" role="status" hidden></div>
+</body></html>

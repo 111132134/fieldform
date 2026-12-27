@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>外勤记录</title>
+<style>body{background:#f0f5f2;margin:clamp(10px,4vw,50px) 10px}
+.sheet,.sheet * {box-sizing:border-box}
+.sheet {margin:0 auto; max-width:690px; font:15px/1.5 system-ui,sans-serif; color:#173e38; background:white; box-shadow:0 6px 32px #103b3811, 0 0 0 1px #dce8e3; border-radius:14px; overflow:hidden; overflow-wrap:anywhere}
+.sheet .cover {background:#d8efde; position:relative; isolation:isolate; overflow:hidden; padding:37px 40% 29px 34px; min-height:150px; display:flex; flex-direction:column; justify-content:center}
+.sheet .cover svg {position:absolute; right:0; bottom:0; width:44%; z-index:-1}
+.sheet h1 {font:700 29px/1.25 system-ui,sans-serif; margin:0; letter-spacing:-.6px}
+.sheet p {font-size:14px; margin:10px 0 0; color:#42685b; white-space:pre-wrap}
+.question {margin:0 16px; padding:20px 18px; position:relative; border-bottom:1px solid #e7efed}
+.fieldName {display:flex; align-items:baseline; gap:9px; font-size:16px}
+.fieldName b {font-weight:600}
+.num {font:500 12px ui-monospace,Menlo,monospace; color:#65847c}
+.star,.error {color:#b42e19}
+.sheet .help,.sheet .condition,.sheet .error {font-size:13px; padding-top:5px; color:#5d736c}
+.sheet .help {white-space:pre-wrap}
+.sheet .error:empty {display:none}
+.sheet .condition {font-weight:500; color:#02684c}
+.sheet .error {color:#b42e19}
+.controls {display:flex; flex-wrap:wrap; gap:7px; margin-top:10px}
+.controls input,.controls textarea {font:inherit; background:white; color:inherit; border:1px solid #c9d7d1; border-radius:7px; padding:9px 11px; min-width:0; width:100%; min-height:42px; accent-color:#066551}
+.controls textarea {resize:vertical; min-height:76px}
+.controls input::placeholder,.controls textarea::placeholder {color:#84948d; -webkit-text-fill-color:#84948d}
+.controls :disabled {opacity:1; -webkit-text-fill-color:inherit}
+.controls .option {display:flex; align-items:center; gap:7px; max-width:100%; cursor:pointer; padding:9px 14px; border:1px solid #cedbd6; border-radius:8px; font-size:14px}
+.controls .option:has(:checked) {border-color:#148164; background:#e8f7ed}
+.controls .option input {flex:none; margin:0; width:16px; min-height:16px; height:16px}
+.sheet .clear {font:inherit; color:#0b624d; background:transparent; border:0; cursor:pointer; padding:6px}
+.invalid .controls input,.invalid .controls textarea,.invalid .option {border-color:#b42e19}
+.sheetFoot {padding:24px 34px 30px}
+.sheet .download {font:600 15px system-ui,sans-serif; background:#065947; color:white; padding:13px 18px; border:0; border-radius:8px; cursor:pointer}
+.sheet :focus-visible {outline:3px solid #239c71; outline-offset:1px}
+@media(max-width:580px){
+ .sheet .cover {padding:25px 25% 28px 19px; min-height:120px}
+ .sheet .cover svg {width:39%; right:-12%}
+ .sheet h1 {font-size:23px}
+ .sheet .cover p {font-size:13px}
+ .question {margin:0 6px; padding:16px 12px}
+ .controls .option {padding:9px 10px}
+ .sheetFoot {padding:19px}
+}
+</style>
+</head><body>
+<main></main>
+<noscript>请在启用 JavaScript 的浏览器里打开此表单。</noscript>
+<script>
+'use strict';
+function Fieldform() {
+  const types = {text:'短文本',number:'数字',radio:'单选',multi:'多选',date:'日期',memo:'长文本'};
+  const choice = type => type==='radio' || type==='multi';
+  function requireThat(ok, reason) {
+    if (!ok) throw Error(reason);
+  }
+  function string(value,max,empty=false) {
+    return typeof value==='string' && (empty || value.trim()) && value.length<=max;
+  }
+  const oneLine = (v,max)=>string(v,max) && !/[\r\n]/.test(v);
+  const object = target => target && typeof target==='object' && !Array.isArray(target);
+  function verify(raw) {
+    requireThat(object(raw) && raw.version===1 && Array.isArray(raw.fields),'请选择 Fieldform 第一版设计 JSON。');
+    requireThat(oneLine(raw.title,60),'表名限 1 到 60 字。');
+    requireThat(string(raw.description,200,true),'填表说明限 200 字。');
+    requireThat(raw.fields.length<=60,'每张表最多 60 个字段。');
+    const fields = [];
+    for (const item of raw.fields) {
+      requireThat(object(item) && typeof item.id==='string' && /^f[1-9]\d{0,6}$/.test(item.id)
+        && !fields.some(f=>f.id===item.id),'字段编号缺失或重复。');
+      const {id,type,label,hint,required} = item;
+      requireThat(typeof type==='string' && Object.hasOwn(types,type),'不支持的字段类型。');
+      requireThat(oneLine(label,60) && string(hint,150,true) && typeof required==='boolean',
+        '字段名限 1 到 60 字，提示限 150 字，请检查必填设置。');
+      const field = {id,type,label,hint,required};
+      if (choice(type)) {
+        const opts = item.options;
+        requireThat(Array.isArray(opts) && opts.length>=2 && opts.length<=20 &&
+          opts.every(v=>oneLine(v,40)&&v===v.trim()) && new Set(opts).size===opts.length,
+          '请写 2 到 20 个不同的选项，每个最多 40 字。');
+        field.options = [...opts];
+      }
+      if (type==='number') {
+        const {min,max} = item;
+        requireThat([min,max].every(n=>n===null || Number.isFinite(n)) &&
+          (min===null||max===null||min<=max),'请检查数字范围，最小值不能大于最大值。');
+        Object.assign(field,{min,max});
+      }
+      if (item.when!==undefined) {
+        const rule = item.when;
+        const source = object(rule) && fields.find(f=>f.id===rule.id);
+        requireThat(source && source.type==='radio' && source.options.includes(rule.value),
+          '「'+label+'」依赖前面的单选题。请保留该题和对应选项，或先取消显示条件。');
+        field.when = {id:rule.id,value:rule.value};
+      }
+      fields.push(field);
+    }
+    return {version:1,title:raw.title,description:raw.description,fields};
+  }
+
+  function evaluate(design,values) {
+    const answers = [];
+    const errors = {};
+    const visible = new Set();
+    for (const f of design.fields) {
+      if (f.when && !(visible.has(f.when.id) && values[f.when.id]===f.when.value)) continue;
+      visible.add(f.id);
+      let value = values[f.id];
+      if (typeof value==='string' && !choice(f.type)) value = value.trim();
+      const blank = value===undefined || value===null || value==='' ||
+        (f.type==='multi' && Array.isArray(value) && !value.length);
+      if (blank) {
+        if (f.required) errors[f.id] = '此项必填。';
+        value = null;
+      } else if (f.type==='number') {
+        if (!['number','string'].includes(typeof value) || !Number.isFinite(Number(value))) {
+          errors[f.id] = '请填写数字。';
+        } else {
+          value = Number(value);
+          if (f.min!==null && value<f.min) errors[f.id] = '不得小于 '+f.min+'。';
+          if (f.max!==null && value>f.max) errors[f.id] = '不得大于 '+f.max+'。';
+        }
+      } else if (f.type==='radio' && !f.options.includes(value)) {
+        errors[f.id] = '请选择列表中的一项。';
+      } else if (f.type==='multi' && (!Array.isArray(value) ||
+          !value.every(v=>f.options.includes(v)) || new Set(value).size!==value.length)) {
+        errors[f.id] = '请检查选项。';
+      } else if (f.type==='date') {
+        const time = Date.parse(value);
+        if (!/^\d{4}-\d\d-\d\d$/.test(value) || !Number.isFinite(time) ||
+            new Date(time).toISOString().slice(0,10)!==value) errors[f.id] = '请填写有效日期。';
+      } else if (['text','memo'].includes(f.type) && !string(value,f.type==='text'?120:1500)) {
+        errors[f.id] = '请检查文本长度。';
+      }
+      answers.push({id:f.id,label:f.label,value});
+    }
+    return {answers,errors,visible};
+  }
+
+  function element(tag,className,text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text!==undefined) node.textContent = text;
+    return node;
+  }
+  function save(filename,contents,type) {
+    const url = URL.createObjectURL(new Blob([contents],{type}));
+    const link = element('a');
+    link.download = filename.replace(/[\\/:*?"<>|]/g,'-');
+    link.href = url;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+
+  function draw(root,design,art,editing) {
+    const form = element('form','sheet');
+    form.noValidate = true;
+    form.onsubmit = event=>event.preventDefault();
+    const head = element('div','cover');
+    head.innerHTML = art; // bundled SVG, never supplied by design data
+    head.append(element('h1','',design.title),element('p','',design.description));
+    form.append(head);
+    const values = {};
+    const rows = {};
+    let submitted = false;
+    function refresh() {
+      const result = evaluate(design,values);
+      let seq = 0;
+      for (const f of design.fields) {
+        const row = rows[f.id];
+        row.hidden = !result.visible.has(f.id);
+        if (!row.hidden) row.querySelector('.num').textContent = String(++seq).padStart(2,'0');
+        const error = row.querySelector('.error');
+        error.textContent = submitted && result.errors[f.id] || '';
+        row.classList.toggle('invalid',!!error.textContent);
+        row.querySelectorAll('input,textarea').forEach(node=>node.setAttribute('aria-invalid',!!error.textContent));
+      }
+      return result;
+    }
+    function selectable(box,id) {
+      if (!editing) return;
+      box.classList.add('pick');
+      box.classList.toggle('selected',id===editing.id);
+      const pick = element('button','pickArea');
+      pick.type='button';
+      pick.setAttribute('aria-label','编辑'+(id ? design.fields.find(f=>f.id===id).label : '表头'));
+      pick.onclick=()=>editing.select(id);
+      box.append(pick);
+    }
+    selectable(head,null);
+    for (const [i,f] of design.fields.entries()) {
+      const row = rows[f.id] = element('div','question');
+      row.setAttribute('role','group');
+      const label = element('div','fieldName');
+      label.id = 'label-'+f.id;
+      row.setAttribute('aria-labelledby',label.id);
+      label.append(element('span','num',String(i+1).padStart(2,'0')),element('b','',f.label));
+      if (f.required) label.append(element('span','star','*'));
+      row.append(label);
+      if (f.hint) row.append(element('div','help',f.hint));
+      const controls = element('div','controls');
+      const error = element('div','error');
+      error.id = 'error-'+f.id;
+      error.setAttribute('role','alert');
+      if (choice(f.type)) {
+        for (const option of f.options) {
+          const item = element('label','option');
+          const input = element('input');
+          input.type = f.type==='radio'?'radio':'checkbox';
+          input.name = f.id;
+          input.value = option;
+          input.onchange = () => {
+            values[f.id] = f.type==='radio' ? input.value :
+              [...controls.querySelectorAll('input:checked')].map(item=>item.value);
+            refresh();
+          };
+          item.append(input,element('span','',option));
+          controls.append(item);
+        }
+        if (f.type==='radio' && !f.required && !editing) {
+          const clear = element('button','clear','清除选择');
+          clear.type = 'button';
+          clear.onclick = () => {
+            controls.querySelectorAll('input').forEach(input=>input.checked=false);
+            delete values[f.id];
+            refresh();
+          };
+          controls.append(clear);
+        }
+      } else {
+        const input = element(f.type==='memo'?'textarea':'input');
+        if (f.type!=='memo') input.type=f.type;
+        if (f.type==='number') {
+          input.step='any';
+          if (f.min!==null) input.min=f.min;
+          if (f.max!==null) input.max=f.max;
+          input.placeholder = f.min===null && f.max===null ? '输入数字' : (f.min??'不限')+' ～ '+(f.max??'不限');
+        } else if (f.type!=='date') {
+          input.maxLength = f.type==='memo'?1500:120;
+          input.placeholder = f.type==='memo'?'记录现场情况':'请填写';
+        }
+        input.setAttribute('aria-labelledby',label.id);
+        input.name=f.id;
+        input.oninput=()=>{
+          values[f.id] = input.validity.badInput ? NaN : input.value;
+          refresh();
+        };
+        controls.append(input);
+      }
+      controls.querySelectorAll('input,textarea').forEach(node=>{
+        node.disabled=!!editing;
+        node.setAttribute('aria-describedby',error.id);
+        node.setAttribute('aria-required',f.required);
+      });
+      row.append(controls,error);
+      if (editing && f.when) {
+        const source = design.fields.findIndex(field=>field.id===f.when.id)+1;
+        row.append(element('div','condition','第 '+source+' 题选「'+f.when.value+'」时显示'));
+      }
+      selectable(row,f.id);
+      form.append(row);
+    }
+    if (!editing) {
+      refresh();
+      const foot = element('div','sheetFoot');
+      const download = element('button','download','保存答案 JSON');
+      download.type='button';
+      download.onclick = () => {
+        submitted = true;
+        const {errors,answers} = refresh();
+        const first = Object.keys(errors)[0];
+        if (first) {
+          rows[first].querySelector('input,textarea').focus();
+          return;
+        }
+        const timestamp = new Date().toISOString();
+        const response = {form:design.title,savedAt:timestamp,answers};
+        save(design.title+'-答案-'+timestamp+'.json',JSON.stringify(response,null,2),'application/json');
+      };
+      foot.append(download,element('p','','只保存在本机。关闭页面前请先保存，答案不会自动发送。'));
+      form.append(foot);
+    }
+    root.replaceChildren(form);
+  }
+  return {types,choice,verify,evaluate,draw,save};
+}
+const design = {"version":1,"title":"行道树春季巡查","description":"沿玉兰路从东往西走。每棵树填一张，编号看树干北侧的铝牌。","fields":[{"id":"f1","type":"text","label":"树牌编号","hint":"保留短横线，例如 YL-037。","required":true},{"id":"f2","type":"number","label":"胸径（厘米）","hint":"距地面 1.3 米处量取。","required":true,"min":1,"max":300},{"id":"f3","type":"radio","label":"树干情况","hint":"","required":true,"options":["未见异常","树皮破损","有蛀孔"]},{"id":"f4","type":"memo","label":"破损位置","hint":"写明方向、离地高度和大致面积。","required":true,"when":{"id":"f3","value":"树皮破损"}},{"id":"f5","type":"multi","label":"周边设施","hint":"可多选。","required":false,"options":["护栏","支撑架","树池盖板","坐凳"]},{"id":"f6","type":"date","label":"巡查日期","hint":"","required":true}]};
+document.title = design.title;
+Fieldform().draw(document.querySelector('main'), design, "<svg aria-hidden=\"true\" viewBox=\"0 0 300 180\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n <g id=\"tree\">\n  <path d=\"M-25 -37Q-51 -70 -21 -110Q-23 -140 10 -140Q30 -134 28 -112Q68 -76 36 -42Q20 -27 -25 -37\" fill=\"currentColor\"/>\n  <path d=\"M0 0L1 -126M1 -42l-21 -36m21 -4l-14 -25M1 -55l24 -37m-24 -1l13 -20M-6 -55l-1 -25m17 11l17 -8M0 -32l15 -15\" stroke=\"#164c41\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n </g>\n <g id=\"fir\" fill=\"currentColor\">\n  <path d=\"M0 0v-22h-21L-8 -52H-18L-5 -84H-13L0 -124L13 -84H5L18 -52H8L21 -22H2V0Z\"/>\n </g>\n</defs>\n<circle cx=\"191\" cy=\"56\" r=\"38\" fill=\"#f8d574\"/>\n<path d=\"M0 180Q65 76 115 99T239 87T330 64V182H0\" fill=\"#a9d7bd\"/>\n<path d=\"M37 180Q104 101 162 111T304 73V182\" fill=\"#69ad88\"/>\n<g color=\"#467f65\">\n <use href=\"#fir\" transform=\"translate(121 136) scale(.45)\"/>\n <use href=\"#fir\" transform=\"translate(140 134) scale(.61)\"/>\n <use href=\"#fir\" transform=\"translate(161 146) scale(.46)\"/>\n <use href=\"#fir\" transform=\"translate(235 127) scale(.61)\"/>\n <use href=\"#fir\" transform=\"translate(284 121) scale(.82)\"/>\n</g>\n<path d=\"M-10 184Q90 108 182 142T312 119V185\" fill=\"#357d67\"/>\n<path d=\"M44 181Q75 164 161 157Q241 147 184 138Q168 135 193 131Q143 135 192 142C228 149 66 151 16 181Z\" fill=\"#dff1cb\"/>\n<use href=\"#tree\" transform=\"translate(92 150) scale(.72)\" color=\"#95c666\"/>\n<use href=\"#tree\" transform=\"translate(211 159) scale(.92)\" color=\"#81bb63\"/>\n<use href=\"#tree\" transform=\"translate(260 146) scale(.57)\" color=\"#c9db75\"/>\n<path d=\"M120 178Q174 144 234 151Q285 141 305 120V188H120\" fill=\"#145a49\"/>\n<path d=\"M134 43q6 -3 12 3q3 -7 10 -7m-40 15q5 -3 8 1q4 -5 9 -4\" stroke=\"#164c41\" stroke-width=\"1.5\"/>\n<g stroke=\"#bbdb8c\" stroke-width=\"2\"><path d=\"M239 171l-9 -12m9 12l-2 -16m2 16l8 -15m25 4l-5 -14m6 12l8 -14m-112 33l-4 -8m5 8l2 -10\"/></g>\n</svg>");
+</script></body></html>
